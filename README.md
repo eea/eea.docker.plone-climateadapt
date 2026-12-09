@@ -1,0 +1,76 @@
+# eea.docker.plone-climateadapt
+
+Docker image for the Climate-ADAPT Plone backend (`eeacms/eea.docker.plone-climateadapt`).
+Base image: `eeacms/plone-backend:6.1.6-1`, digest-pinned in `Dockerfile`.
+
+The Plone add-on and the other git dependencies are installed from
+`requirements.txt`; runtime constraints live in `constraints.txt`.
+
+## Which branch of the add-on ships
+
+**`staging`.** `requirements.txt` installs
+`eea.climateadapt @ git+…@<commit>`, and that commit is a commit on the add-on's
+`staging` branch — not `develop`, not `master`. A fix merged to `develop` or
+`master` is **not** in production until it reaches `staging`.
+
+## Release procedure
+
+1. Get the change onto the add-on's `staging` branch (PR; if it conflicts,
+   cherry-pick onto `staging` rather than merging a whole branch through).
+2. Point `requirements.txt` at the new commit sha:
+
+   ```
+   eea.climateadapt @ git+https://github.com/eea/eea.climateadapt.plone.git@<full-sha>
+   ```
+
+   Keep the human-readable ref in the comment above it. **Never pin a branch
+   name** — see *Build traps* below.
+3. Commit to `staging` and push.
+4. Cut a GitHub release tagged `v11.0.<N>-plone6.1` **targeting `staging`**:
+
+   ```
+   gh release create v11.0.102-plone6.1 --target staging --title v11.0.102-plone6.1 --notes "..."
+   ```
+
+   There is no CI in this repository. The Docker Hub image is built by Docker
+   Hub's GitHub integration when the tag appears; expect ~12–15 minutes.
+5. **Run the pre-flight check before deploying anything:**
+
+   ```
+   scripts/preflight.sh v11.0.102-plone6.1 v11.0.101-plone6.1 7.6
+   ```
+
+   It pulls the image, asserts the add-on version, diffs the full package set
+   against the previous release, and boots the container to confirm Zope
+   reaches `Serving on` without import errors.
+6. Confirm the cluster image mirror can serve the tag (a throwaway pod with
+   `--command -- true` is enough), then bump `appVersion` in the `cca-backend`
+   chart, release the chart, `helm diff`, `helm upgrade`.
+
+## Build traps (both hit in production on 2026-12-09)
+
+**1. A new tag can contain old code.** Docker keys the `RUN ./bin/pip install`
+layer off the content of `requirements.txt`. If a dependency is pinned to a
+*branch*, moving that branch does not change the file, the layer is reused, and
+the build ships the previous checkout under a new version number. `v11.0.97` and
+`v11.0.98` were both cut this way and both contained `eea.climateadapt
+7.5.dev0`. Both tags were deleted.
+
+**2. Busting that cache re-resolves everything.** When the pip layer really
+runs, pip resolves all 288 packages against whatever PyPI and the EEA egg repo
+offer that day. The first honest build in months moved `plone.app.layout`
+5.0.3 → 7.0.0a7, `plone.base` 3.1.2 → 4.0.2, `plone.formwidget.geolocation`
+3.0.7 → 4.0.1 and `Products.CMFPlone` 6.1.6 → 6.2.3 — Plone 6.2/7 packages on a
+6.1.6 base. Zope died loading `plone/app/layout/users/configure.zcml`
+(`ImportError: cannot import name 'generate_login_name' from
+'plone.app.users.utils'`) and every pod crash-looped. Production was rolled
+back; `v11.0.99` is marked *BROKEN — DO NOT DEPLOY*.
+
+`constraints.txt` holds the packages that drifted at their base-image versions.
+If a future build drifts something else, add it there rather than shipping it.
+
+## Retired tags
+
+`v11.0.97-plone6.1`, `v11.0.98-plone6.1` (old add-on code, tags deleted) and
+`v11.0.99-plone6.1` (dependency drift, crashes at startup — release notes say
+so). Do not deploy any of them.

@@ -1,14 +1,37 @@
-# Pinned to a commit, not to the branch name: the Docker layer cache keys the
-# `RUN ./bin/pip install` layer off requirements.txt, so rebuilding with an
-# unchanged file silently reuses the previous checkout (v11.0.97 and v11.0.98
-# both shipped eea.climateadapt 7.5.dev0 for exactly this reason).
+# Every git dependency below is pinned to a commit, not to a branch name.
+#
+# Two reasons, both learned the hard way on 2026-12-09:
+#
+# 1. Docker keys the `RUN ./bin/pip install` layer off the content of this
+#    file. Pinning a branch means moving that branch in git does NOT change
+#    this file, so the layer is reused and the build silently ships the
+#    checkout the previous build fetched. v11.0.97 and v11.0.98 were both cut
+#    that way and both shipped eea.climateadapt 7.5.dev0 - the same code as
+#    v11.0.96, under two new version numbers.
+#
+# 2. A commit pin makes an image reproducible: reading this file tells you
+#    exactly what is inside a given tag.
+#
+# The shas below are the commits each branch pointed at when v11.0.101-plone6.1
+# was built (2026-12-09), i.e. what production runs today. Pinning them changed
+# nothing - scripts/preflight.sh showed the package set identical to v11.0.101.
+#
+# To bump one of these: point it at the new commit, rebuild, then run
+# scripts/preflight.sh against the new tag before deploying it.
+#
 # eea.climateadapt @ git+https://github.com/eea/eea.climateadapt.plone.git@staging
 eea.climateadapt @ git+https://github.com/eea/eea.climateadapt.plone.git@6df1a068a6d8ea22c12e05f9bbd064dd4b80452b
-collective.exportimport @ git+https://github.com/collective/collective.exportimport.git@main
-collective.volto.subsites @ git+https://github.com/collective/collective.volto.subsites.git@main
-eea.coremetadata @ git+https://github.com/eea/eea.coremetadata.git@develop
-eea.volto.policy @ git+https://github.com/eea/eea.volto.policy.git@search_vocabs
-eea.api.dataconnector @ git+https://github.com/eea/eea.api.dataconnector.git@12.0
-eea.plotly @ git+https://github.com/eea/eea.plotly.git@1.7
+# collective.exportimport@main 6d8a11a39685ab4d4e6b7d7e8c806a0727432053 (2026-07-01)
+collective.exportimport @ git+https://github.com/collective/collective.exportimport.git@6d8a11a39685ab4d4e6b7d7e8c806a0727432053
+# collective.volto.subsites@main 80142f220c738ddcc362edeabdbf3bb85e764577 (2023-07-24)
+collective.volto.subsites @ git+https://github.com/eea/collective.volto.subsites.git@80142f220c738ddcc362edeabdbf3bb85e764577
+# eea.coremetadata@develop e5212f225894ca0fe0b78a41dfc02633a631ff39 (2026-09-18)
+eea.coremetadata @ git+https://github.com/eea/eea.coremetadata.git@e5212f225894ca0fe0b78a41dfc02633a631ff39
+# eea.volto.policy@search_vocabs 9f58439eef8a0a613e6a444c91902207b529419d (2026-04-22)
+eea.volto.policy @ git+https://github.com/eea/eea.volto.policy.git@9f58439eef8a0a613e6a444c91902207b529419d
+# eea.api.dataconnector@12.0 8c4c2e55b667425e7f4aaae1151f993308e50e79 (2025-05-07)
+eea.api.dataconnector @ git+https://github.com/eea/eea.api.dataconnector.git@8c4c2e55b667425e7f4aaae1151f993308e50e79
+# eea.plotly@1.7 3735980f10382849d123e79d5c54da8be4cfc83b (2025-07-07)
+eea.plotly @ git+https://github.com/eea/eea.plotly.git@3735980f10382849d123e79d5c54da8be4cfc83b
 collective.geolocationbehavior
 rss-provider
