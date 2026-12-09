@@ -3,7 +3,7 @@
 # unchanged file silently reuses the previous checkout (v11.0.97 and v11.0.98
 # both shipped eea.climateadapt 7.5.dev0 for exactly this reason).
 # eea.climateadapt @ git+https://github.com/eea/eea.climateadapt.plone.git@staging
-eea.climateadapt @ git+https://github.com/eea/eea.climateadapt.plone.git@1151e57300392dcd71a43ef06b6956d592d8cfd8
+eea.climateadapt @ git+https://github.com/eea/eea.climateadapt.plone.git@6df1a068a6d8ea22c12e05f9bbd064dd4b80452b
 collective.exportimport @ git+https://github.com/collective/collective.exportimport.git@main
 collective.volto.subsites @ git+https://github.com/collective/collective.volto.subsites.git@main
 eea.coremetadata @ git+https://github.com/eea/eea.coremetadata.git@develop
