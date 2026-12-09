@@ -1,4 +1,9 @@
-eea.climateadapt @ git+https://github.com/eea/eea.climateadapt.plone.git@staging
+# Pinned to a commit, not to the branch name: the Docker layer cache keys the
+# `RUN ./bin/pip install` layer off requirements.txt, so rebuilding with an
+# unchanged file silently reuses the previous checkout (v11.0.97 and v11.0.98
+# both shipped eea.climateadapt 7.5.dev0 for exactly this reason).
+# eea.climateadapt @ git+https://github.com/eea/eea.climateadapt.plone.git@staging
+eea.climateadapt @ git+https://github.com/eea/eea.climateadapt.plone.git@1151e57300392dcd71a43ef06b6956d592d8cfd8
 collective.exportimport @ git+https://github.com/collective/collective.exportimport.git@main
 collective.volto.subsites @ git+https://github.com/collective/collective.volto.subsites.git@main
 eea.coremetadata @ git+https://github.com/eea/eea.coremetadata.git@develop
