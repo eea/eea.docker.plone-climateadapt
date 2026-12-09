@@ -23,8 +23,14 @@
 eea.climateadapt @ git+https://github.com/eea/eea.climateadapt.plone.git@6df1a068a6d8ea22c12e05f9bbd064dd4b80452b
 # collective.exportimport@main 6d8a11a39685ab4d4e6b7d7e8c806a0727432053 (2026-07-01)
 collective.exportimport @ git+https://github.com/collective/collective.exportimport.git@6d8a11a39685ab4d4e6b7d7e8c806a0727432053
-# collective.volto.subsites@main 80142f220c738ddcc362edeabdbf3bb85e764577 (2023-07-24)
-collective.volto.subsites @ git+https://github.com/eea/collective.volto.subsites.git@80142f220c738ddcc362edeabdbf3bb85e764577
+# Production runs the UPSTREAM project, not the eea fork: v11.0.101 installs
+# collective.volto.subsites 1.6.1.dev0 from collective/...@8325f635 (2026-10-28).
+# The eea fork is stale (last push 2023-09-25, main = 80142f22, an older
+# version) - pinning to it silently downgrades this package, which is exactly
+# what scripts/preflight.sh flagged when this file was first pinned. Pin the
+# upstream commit.
+# collective.volto.subsites@main (upstream) 8325f63500286fe179666d6ade6de35aa2434148 (2026-10-28)
+collective.volto.subsites @ git+https://github.com/collective/collective.volto.subsites.git@8325f63500286fe179666d6ade6de35aa2434148
 # eea.coremetadata@develop e5212f225894ca0fe0b78a41dfc02633a631ff39 (2026-09-18)
 eea.coremetadata @ git+https://github.com/eea/eea.coremetadata.git@e5212f225894ca0fe0b78a41dfc02633a631ff39
 # eea.volto.policy@search_vocabs 9f58439eef8a0a613e6a444c91902207b529419d (2026-04-22)
