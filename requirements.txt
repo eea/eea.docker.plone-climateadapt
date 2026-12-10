@@ -1,9 +1,47 @@
-eea.climateadapt @ git+https://github.com/eea/eea.climateadapt.plone.git@master
-collective.exportimport @ git+https://github.com/collective/collective.exportimport.git@main
-collective.volto.subsites @ git+https://github.com/collective/collective.volto.subsites.git@main
-eea.coremetadata @ git+https://github.com/eea/eea.coremetadata.git@develop
-eea.volto.policy @ git+https://github.com/eea/eea.volto.policy.git@search_vocabs
-eea.api.dataconnector @ git+https://github.com/eea/eea.api.dataconnector.git@12.0
-eea.plotly @ git+https://github.com/eea/eea.plotly.git@1.7
+# Every git dependency below is pinned to a commit, not to a branch name.
+#
+# Two reasons, both learned the hard way on 2026-12-09:
+#
+# 1. Docker keys the `RUN ./bin/pip install` layer off the content of this
+#    file. Pinning a branch means moving that branch in git does NOT change
+#    this file, so the layer is reused and the build silently ships the
+#    checkout the previous build fetched. v11.0.97 and v11.0.98 were both cut
+#    that way and both shipped eea.climateadapt 7.5.dev0 - the same code as
+#    v11.0.96, under two new version numbers.
+#
+# 2. A commit pin makes an image reproducible: reading this file tells you
+#    exactly what is inside a given tag.
+#
+# The shas below are the commits each branch pointed at when v11.0.101-plone6.1
+# was built (2026-12-09), i.e. what production runs today. Pinning them changed
+# nothing - scripts/preflight.sh showed the package set identical to v11.0.101.
+#
+# To bump one of these: point it at the new commit, rebuild, then run
+# scripts/preflight.sh against the new tag before deploying it.
+#
+# eea.climateadapt @ git+https://github.com/eea/eea.climateadapt.plone.git@master
+# master became the deployment line on 2026-12-09 when staging was merged into it
+# (e90998a6d7). That merge commit is byte-for-byte identical to the staging tree
+# production was already running, and it has 6df1a068a6d8 as an ancestor, so this
+# pin moves the tracked ref without moving any code.
+eea.climateadapt @ git+https://github.com/eea/eea.climateadapt.plone.git@e90998a6d763217d52804f4982f98bffec3943d7
+# collective.exportimport@main 6d8a11a39685ab4d4e6b7d7e8c806a0727432053 (2026-07-01)
+collective.exportimport @ git+https://github.com/collective/collective.exportimport.git@6d8a11a39685ab4d4e6b7d7e8c806a0727432053
+# Production runs the UPSTREAM project, not the eea fork: v11.0.101 installs
+# collective.volto.subsites 1.6.1.dev0 from collective/...@8325f635 (2026-10-28).
+# The eea fork is stale (last push 2023-09-25, main = 80142f22, an older
+# version) - pinning to it silently downgrades this package, which is exactly
+# what scripts/preflight.sh flagged when this file was first pinned. Pin the
+# upstream commit.
+# collective.volto.subsites@main (upstream) 8325f63500286fe179666d6ade6de35aa2434148 (2026-10-28)
+collective.volto.subsites @ git+https://github.com/collective/collective.volto.subsites.git@8325f63500286fe179666d6ade6de35aa2434148
+# eea.coremetadata@develop e5212f225894ca0fe0b78a41dfc02633a631ff39 (2026-09-18)
+eea.coremetadata @ git+https://github.com/eea/eea.coremetadata.git@e5212f225894ca0fe0b78a41dfc02633a631ff39
+# eea.volto.policy@search_vocabs 9f58439eef8a0a613e6a444c91902207b529419d (2026-04-22)
+eea.volto.policy @ git+https://github.com/eea/eea.volto.policy.git@9f58439eef8a0a613e6a444c91902207b529419d
+# eea.api.dataconnector@12.0 8c4c2e55b667425e7f4aaae1151f993308e50e79 (2025-05-07)
+eea.api.dataconnector @ git+https://github.com/eea/eea.api.dataconnector.git@8c4c2e55b667425e7f4aaae1151f993308e50e79
+# eea.plotly@1.7 3735980f10382849d123e79d5c54da8be4cfc83b (2025-07-07)
+eea.plotly @ git+https://github.com/eea/eea.plotly.git@3735980f10382849d123e79d5c54da8be4cfc83b
 collective.geolocationbehavior
 rss-provider

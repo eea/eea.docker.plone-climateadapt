@@ -1,3 +1,16 @@
 -f https://eggrepo.eea.europa.eu/simple/
 setuptools==80.9.0
 rss-provider==1.1.0
+
+# Held at the versions the base image (eeacms/plone-backend:6.1.6-1) ships.
+# Nothing in requirements.txt pins these, so a cache-busted rebuild lets pip
+# walk them forward: v11.0.99 resolved plone.app.layout to 7.0.0a7, plone.base
+# to 4.0.2, plone.formwidget.geolocation to 4.0.1 and Products.CMFPlone to 6.2.3
+# - Plone 6.2/7 packages on a Plone 6.1.6 base. Zope then died at startup with
+# "ImportError: cannot import name 'generate_login_name' from
+# 'plone.app.users.utils'" and every new pod crash-looped.
+plone.app.layout==5.0.3
+plone.base==3.1.2
+plone.formwidget.geolocation==3.0.7
+Products.CMFPlone==6.1.6
+bullmq==3.6.3
