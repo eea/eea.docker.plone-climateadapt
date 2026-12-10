@@ -19,8 +19,12 @@
 # To bump one of these: point it at the new commit, rebuild, then run
 # scripts/preflight.sh against the new tag before deploying it.
 #
-# eea.climateadapt @ git+https://github.com/eea/eea.climateadapt.plone.git@staging
-eea.climateadapt @ git+https://github.com/eea/eea.climateadapt.plone.git@6df1a068a6d8ea22c12e05f9bbd064dd4b80452b
+# eea.climateadapt @ git+https://github.com/eea/eea.climateadapt.plone.git@master
+# master became the deployment line on 2026-12-09 when staging was merged into it
+# (e90998a6d7). That merge commit is byte-for-byte identical to the staging tree
+# production was already running, and it has 6df1a068a6d8 as an ancestor, so this
+# pin moves the tracked ref without moving any code.
+eea.climateadapt @ git+https://github.com/eea/eea.climateadapt.plone.git@e90998a6d763217d52804f4982f98bffec3943d7
 # collective.exportimport@main 6d8a11a39685ab4d4e6b7d7e8c806a0727432053 (2026-07-01)
 collective.exportimport @ git+https://github.com/collective/collective.exportimport.git@6d8a11a39685ab4d4e6b7d7e8c806a0727432053
 # Production runs the UPSTREAM project, not the eea fork: v11.0.101 installs
