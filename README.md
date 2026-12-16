@@ -1,7 +1,7 @@
 # eea.docker.plone-climateadapt
 
 Docker image for the Climate-ADAPT Plone backend (`eeacms/eea.docker.plone-climateadapt`).
-Base image: `eeacms/plone-backend:6.1.6-1`, digest-pinned in `Dockerfile`.
+Base image: `eeacms/plone-backend:6.1.7-2`, digest-pinned in `Dockerfile`.
 
 The Plone add-on and the other git dependencies are installed from
 `requirements.txt`; runtime constraints live in `constraints.txt`.
@@ -68,6 +68,17 @@ back; `v11.0.99` is marked *BROKEN — DO NOT DEPLOY*.
 
 `constraints.txt` holds the packages that drifted at their base-image versions.
 If a future build drifts something else, add it there rather than shipping it.
+
+**3. Moving the base image means re-reading `constraints.txt`.** Those pins are
+the base's own versions, so they go stale in both directions. `6.1.6-1 → 6.1.7-2`
+ships `Products.CMFPlone 6.1.6 → 6.1.7` and `plone.base 3.1.2 → 3.1.3`; leaving
+the old pins would have pip *downgrade* packages the base already installed, i.e.
+build a half-6.1.6/half-6.1.7 stack. Check with:
+
+```
+docker run --rm --entrypoint sh eeacms/plone-backend:<new> -c '/app/bin/pip freeze' \
+  | grep -E '^(Products.CMFPlone|plone.base|plone.app.layout|Zope)='
+```
 
 ## Retired tags
 

@@ -2,15 +2,23 @@
 setuptools==80.9.0
 rss-provider==1.1.0
 
-# Held at the versions the base image (eeacms/plone-backend:6.1.6-1) ships.
+# Held at the versions the base image (eeacms/plone-backend:6.1.7-2) ships.
 # Nothing in requirements.txt pins these, so a cache-busted rebuild lets pip
 # walk them forward: v11.0.99 resolved plone.app.layout to 7.0.0a7, plone.base
 # to 4.0.2, plone.formwidget.geolocation to 4.0.1 and Products.CMFPlone to 6.2.3
 # - Plone 6.2/7 packages on a Plone 6.1.6 base. Zope then died at startup with
 # "ImportError: cannot import name 'generate_login_name' from
 # 'plone.app.users.utils'" and every new pod crash-looped.
+#
+# These must be re-read whenever the base image moves, and in BOTH directions.
+# Leaving them below the base is just as wrong as leaving them above it: with
+# 6.1.7-2 as the base, a stale Products.CMFPlone==6.1.6 would have pip downgrade
+# a package the base already installed at 6.1.7, and plone.base 3.1.2 would
+# downgrade 3.1.3 - a mixed 6.1.6/6.1.7 stack that no one has ever tested.
+# Verified against the base with:
+#   docker run --rm --entrypoint sh <base> -c '/app/bin/pip freeze'
 plone.app.layout==5.0.3
-plone.base==3.1.2
+plone.base==3.1.3
 plone.formwidget.geolocation==3.0.7
-Products.CMFPlone==6.1.6
+Products.CMFPlone==6.1.7
 bullmq==3.6.3

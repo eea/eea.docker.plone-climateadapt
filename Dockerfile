@@ -1,9 +1,19 @@
 # Digest-pinned: a mutable tag here means the whole stack can shift under a
 # rebuild that changed nothing in this repo. The digest is the amd64 manifest
-# of 6.1.6-1 as pulled on 2026-12-09; the cluster is amd64-only, so pinning a
+# of 6.1.7-2 as pulled on 2026-12-16; the cluster is amd64-only, so pinning a
 # single-arch digest is safe here. Update it deliberately, together with the
 # tag, when the base image is upgraded.
-FROM eeacms/plone-backend:6.1.6-1@sha256:ad2f560fc36ba2dd479ba009a704300d0b7cb441d74226abc368a66d9b8780ae
+#
+# 6.1.7-2 matters for more than the Plone patch bump: it carries
+# plone-backend#15, which turns off zope.i18n's runtime .mo compilation. On a
+# read-only root filesystem Plone could not compile .po -> .mo at runtime, so
+# every request logged warnings and burned CPU retrying it (~277 warnings in
+# 20 minutes in production). Compiling at build time is the proper fix; this
+# stops the bleeding.
+#
+# If you move the base, re-read constraints.txt: it pins the Plone packages to
+# whatever the base ships, and those numbers change with it.
+FROM eeacms/plone-backend:6.1.7-2@sha256:a8834ea649a475634dffc1b28667d4d32c1ee37c280261de857156eca51d59c3
 
 RUN runDeps="vim tmux mc" \
   && apt-get update \
