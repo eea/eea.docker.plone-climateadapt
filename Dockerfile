@@ -27,15 +27,41 @@ COPY ./etc/zodbpack.conf /app/etc/zodbpack.conf
 RUN ./bin/pip install -r requirements.txt -c constraints.txt ${PIP_PARAMS} \
   && find /app -not -user plone -exec chown plone:plone {} \+
 
-# Zope configuration snippets. docker-entrypoint.sh appends every
-# etc/zope.conf.d/*.conf to etc/zope.conf once per container lifetime, which is
-# how a zope.conf directive gets set without touching the base image. The only
-# one right now disables XML-RPC publishing; see
-# etc/zope.conf.d/01-disable-xmlrpc.conf for why.
+# Zope configuration snippets, applied at BUILD time.
 #
-# This COPY is deliberately after the pip layer rather than next to the other
-# COPY lines. Docker keys the `pip install` layer off everything above it, so
-# moving this line up there would re-run pip and re-resolve all 288 packages -
-# the failure described under "Build traps" in README.md, which cost a broken
-# release (v11.0.99). Keeping it here leaves that layer byte-identical.
-COPY --chown=plone:plone ./etc/zope.conf.d/ /app/etc/zope.conf.d/
+# The base image offers etc/zope.conf.d/*.conf, which docker-entrypoint.sh
+# appends to the selected instance conf when the container starts. That does not
+# work here. The append writes into /app/etc/, and production runs with
+# readOnlyRootFilesystem=true and only /data and /tmp writable, so the write
+# fails and the container exits 1 before Zope ever starts:
+#
+#   /app/docker-entrypoint.sh: line 127: etc/zope.conf: Read-only file system
+#
+# That path had never run in this image before, because the base image ships
+# etc/zope.conf.d/ with only .gitkeep, so the loop always skipped. Shipping a
+# snippet in v11.0.105-plone6.1 was the first time it executed, and it crash-
+# looped production. See the notes on that release.
+#
+# So the snippets are folded into the instance confs while building, and the
+# snippet directory is emptied so the runtime path can never fire again.
+#
+# Only files declaring `instancehome` are real Zope instance confs. The other
+# two - etc/relstorage_pack.conf and etc/zodbpack.conf - are <relstorage>
+# fragments included by one of them, and a top-level directive in those would
+# break the pack cron.
+#
+# This stays after the pip layer rather than next to the other COPY lines:
+# Docker keys the `pip install` layer off everything above it, so moving it up
+# would re-run pip and re-resolve all 288 packages - the failure described under
+# "Build traps" in README.md, which cost a broken release (v11.0.99).
+COPY ./etc/zope.conf.d/ /tmp/zope-conf-snippets/
+RUN set -eux; \
+    for snip in /tmp/zope-conf-snippets/*.conf; do \
+      test -e "$snip" || continue; \
+      for conf in /app/etc/*.conf; do \
+        grep -q '^instancehome ' "$conf" || continue; \
+        printf '\n# --- build-time snippet: %s ---\n' "$(basename "$snip")" >> "$conf"; \
+        cat "$snip" >> "$conf"; \
+      done; \
+    done; \
+    rm -rf /tmp/zope-conf-snippets /app/etc/zope.conf.d/*.conf

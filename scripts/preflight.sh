@@ -7,6 +7,8 @@
 #   - a new tag shipping the previous build's add-on code (v11.0.97, v11.0.98)
 #   - a cache-busted rebuild walking dependencies onto Plone 6.2/7 packages and
 #     crashing Zope at zcml load (v11.0.99)
+#   - a change that only breaks under the read-only root filesystem production
+#     runs with (v11.0.105, which crash-looped in the entrypoint)
 #
 # Usage:
 #   scripts/preflight.sh <new-tag> [<reference-tag>] [<expected-addon-version>]
@@ -57,9 +59,17 @@ else
   note "no reference tag given - snapshot saved to /tmp/preflight-$NEW.txt"
 fi
 
-echo "== 4. does Zope actually start? =="
+echo "== 4. does Zope actually start, under production's read-only root? =="
 name="preflight-$$"
-docker run -d --name "$name" -p 127.0.0.1:8099:8080 "$REGISTRY:$NEW" >/dev/null
+# --read-only plus writable /tmp and /data mirrors the cca-backend Deployment
+# (readOnlyRootFilesystem: true, emptyDir on /data and /tmp). Without it the
+# check passes on images that die the moment they reach production: the
+# entrypoint's etc/zope.conf.d append writes to /app/etc and fails there.
+# --init because without an init the container's PID 1 becomes a zombie on
+# removal and `docker rm -f` errors out.
+docker run -d --init --name "$name" -p 127.0.0.1:8099:8080 \
+  --read-only --tmpfs /tmp --tmpfs /data \
+  "$REGISTRY:$NEW" >/dev/null
 started=no
 for _ in $(seq 1 12); do
   sleep 15

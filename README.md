@@ -49,10 +49,17 @@ The Plone add-on and the other git dependencies are installed from
 
 ## Zope configuration snippets
 
-`etc/zope.conf.d/*.conf` are appended verbatim to `etc/zope.conf` (or whichever
-`etc/<conf>.conf` the entrypoint selects) by the base image's
-`docker-entrypoint.sh`, once per container lifetime. That is the supported way
-to set a `zope.conf` directive without rebuilding `eeacms/plone-backend`.
+`etc/zope.conf.d/*.conf` are folded into `etc/<conf>.conf` **at image build
+time**, by the `RUN` block in the Dockerfile. Only confs that declare
+`instancehome` are patched — `relstorage_pack.conf` and `zodbpack.conf` are
+`<relstorage>` fragments included by one of them, and a top-level directive in
+those would break the pack cron.
+
+They are **not** applied at container start, even though the base image supports
+that. Its `docker-entrypoint.sh` appends the snippets to `/app/etc/zope.conf`,
+and production runs `readOnlyRootFilesystem: true` with only `/data` and `/tmp`
+writable — the append fails and the container exits 1 before Zope starts. That
+is what broke `v11.0.105-plone6.1`; see Retired tags below.
 
 Currently shipped:
 
@@ -65,16 +72,18 @@ through the JSON REST API) and it is a second publishing path into every Zope
 object, so it is switched off rather than filtered at the edge. The 2026-12-15
 Plone hotfix reviews in taskman #311988 / #311987 recommended this explicitly;
 the ingress rules they added check the declared `Content-Type`, which is a
-filter, not a switch. Verified against this image:
+filter, not a switch. Verified against a container run with `--read-only`, the
+way production runs it:
 
 ```
 without the directive:  POST /  Content-Type: text/xml  ->  404 NotFound    (published, traversal fails)
 with the directive:     POST /  Content-Type: text/xml  ->  400 BadRequest  (request type refused)
 GET /                                             ->  200 in both cases
+GET /ok, GET /++api++                             ->  200 in both cases
 ```
 
-The `COPY` that installs these files sits **after** the `pip install` layer in
-the Dockerfile, on purpose — see build trap 2 below.
+The snippet `COPY` and the `RUN` that applies it sit **after** the `pip install`
+layer in the Dockerfile, on purpose — see build trap 2 below.
 
 ## Build traps (both hit in production on 2026-12-09)
 
@@ -113,4 +122,20 @@ docker run --rm --entrypoint sh eeacms/plone-backend:<new> -c '/app/bin/pip free
 
 `v11.0.97-plone6.1`, `v11.0.98-plone6.1` (old add-on code, tags deleted) and
 `v11.0.99-plone6.1` (dependency drift, crashes at startup — release notes say
-so). Do not deploy any of them.
+so) must not be deployed.
+
+`v11.0.105-plone6.1` must not be deployed either. It shipped `enable-xmlrpc off`
+as an `etc/zope.conf.d/` snippet applied at container start, which means writing
+to `/app/etc/zope.conf` — impossible under production's `readOnlyRootFilesystem:
+true`. The container exits 1 before Zope starts:
+
+```
+/app/docker-entrypoint.sh: line 127: etc/zope.conf: Read-only file system
+```
+
+The base image ships no snippets, so that entrypoint path had never executed in
+this image before. Attempted in production via `cca-backend 0.25.0` on
+2026-12-18; the new pods crash-looped and `--atomic` rolled the release back to
+0.24.3 / `v11.0.104-plone6.1`. Fixed by applying snippets at build time, and
+`scripts/preflight.sh` now boots the candidate with `--read-only` so this class
+of failure cannot pass pre-flight again.
