@@ -26,3 +26,16 @@ COPY ./etc/zodbpack.conf /app/etc/zodbpack.conf
 
 RUN ./bin/pip install -r requirements.txt -c constraints.txt ${PIP_PARAMS} \
   && find /app -not -user plone -exec chown plone:plone {} \+
+
+# Zope configuration snippets. docker-entrypoint.sh appends every
+# etc/zope.conf.d/*.conf to etc/zope.conf once per container lifetime, which is
+# how a zope.conf directive gets set without touching the base image. The only
+# one right now disables XML-RPC publishing; see
+# etc/zope.conf.d/01-disable-xmlrpc.conf for why.
+#
+# This COPY is deliberately after the pip layer rather than next to the other
+# COPY lines. Docker keys the `pip install` layer off everything above it, so
+# moving this line up there would re-run pip and re-resolve all 288 packages -
+# the failure described under "Build traps" in README.md, which cost a broken
+# release (v11.0.99). Keeping it here leaves that layer byte-identical.
+COPY --chown=plone:plone ./etc/zope.conf.d/ /app/etc/zope.conf.d/
