@@ -47,6 +47,35 @@ The Plone add-on and the other git dependencies are installed from
    `--command -- true` is enough), then bump `appVersion` in the `cca-backend`
    chart, release the chart, `helm diff`, `helm upgrade`.
 
+## Zope configuration snippets
+
+`etc/zope.conf.d/*.conf` are appended verbatim to `etc/zope.conf` (or whichever
+`etc/<conf>.conf` the entrypoint selects) by the base image's
+`docker-entrypoint.sh`, once per container lifetime. That is the supported way
+to set a `zope.conf` directive without rebuilding `eeacms/plone-backend`.
+
+Currently shipped:
+
+| file | effect |
+|---|---|
+| `01-disable-xmlrpc.conf` | `enable-xmlrpc off` — Zope refuses XML-RPC publishing |
+
+XML-RPC is unused here (Volto, the translation services and the cron jobs all go
+through the JSON REST API) and it is a second publishing path into every Zope
+object, so it is switched off rather than filtered at the edge. The 2026-12-15
+Plone hotfix reviews in taskman #311988 / #311987 recommended this explicitly;
+the ingress rules they added check the declared `Content-Type`, which is a
+filter, not a switch. Verified against this image:
+
+```
+without the directive:  POST /  Content-Type: text/xml  ->  404 NotFound    (published, traversal fails)
+with the directive:     POST /  Content-Type: text/xml  ->  400 BadRequest  (request type refused)
+GET /                                             ->  200 in both cases
+```
+
+The `COPY` that installs these files sits **after** the `pip install` layer in
+the Dockerfile, on purpose — see build trap 2 below.
+
 ## Build traps (both hit in production on 2026-12-09)
 
 **1. A new tag can contain old code.** Docker keys the `RUN ./bin/pip install`
